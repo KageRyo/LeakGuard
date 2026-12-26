@@ -38,4 +38,4 @@ Use made-up credentials in examples. Never send a real one, even in a private re
 - **Review suppressions in every pull request.** A pull request can edit `.leakguard.toml` or add `leakguard:allow` to a line, and those findings no longer fail the check. Look at the suppressed count, and consider requiring an owner's review for `.leakguard.toml`. See [Suppress intentional findings](README.md#suppress-intentional-findings).
 - **Know what the checksum covers.** `SHA256SUMS` comes from the same release as the archive. It catches a damaged download, but it cannot protect you if the release itself was tampered with. To avoid relying on release files, review the source and [build it yourself](README.md#install-from-source).
 - **Use the Action on Linux x86_64 runners only.** On Windows and macOS, run the CLI. The scan needs only `contents: read`.
-- **Keep other protection on.** A pass does not prove that there are no leaks. Keep your provider's secret scanning and push protection enabled.
+- **Keep other protection on.** LeakGuard can miss leaks, so keep your provider's secret scanning and push protection enabled.
