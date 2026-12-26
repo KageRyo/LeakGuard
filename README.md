@@ -140,6 +140,10 @@ The Action applies a repository `.leakguard.toml` automatically; set the `config
 
 LeakGuard examines local text and Git objects. It never transmits candidates or verifies credentials. It cannot guarantee exhaustive detection. Binary/encrypted files, archives, images, arbitrary base64 decoding, custom detection rules, baseline files, credential remediation and full provider registries are outside v0.2. A JWT pattern checks structure only. A PEM header can flag truncated key material. Keep your provider scanning and push protection enabled and rotate exposed secrets.
 
+## Security
+
+Report vulnerabilities privately, not in a public issue. See the [security policy](SECURITY.md).
+
 ## Development
 
 ```sh
