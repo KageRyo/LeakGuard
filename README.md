@@ -10,7 +10,7 @@ LeakGuard scans source code, configs, logs, fixtures, snapshots, notebooks and a
 
 ## Why LeakGuard?
 
-Provider-oriented tools such as Gitleaks and GitHub Secret Scanning remain useful. LeakGuard concentrates on contextual exposure: a password in a JSON dump, a Bearer header in a debug log, or credentials in generated test artifacts. A small curated pattern set, entropy evidence and credential context produce explainable confidence scores. LeakGuard complements existing scanning; it does not claim their rule breadth, validate live credentials, or replace rotation.
+LeakGuard looks for credentials by context: a password in a JSON dump, a Bearer header in a debug log, or credentials in generated test artifacts. A small curated pattern set, entropy evidence and credential context produce explainable confidence scores. Use it together with Gitleaks or GitHub Secret Scanning, which have broader rules. LeakGuard does not check whether a credential is live, and you still need to rotate anything that leaks.
 
 ## Install from source
 
@@ -63,7 +63,7 @@ Reports contain paths, one-based line/column positions, rule IDs, confidence, sc
 | 1 | Completed; findings meet the failure threshold |
 | 2 | Invalid arguments, input/Git failures, or report write failure |
 
-Text prints PASS for no findings, WARNING for below-threshold findings, and FAIL for threshold findings. Skips and shallow-history warnings are always reported; a PASS only describes the inputs actually scanned, not skipped content.
+Text prints PASS for no findings, WARNING for below-threshold findings, and FAIL for threshold findings. Skips and shallow-history warnings are always reported; a PASS covers only the inputs that were scanned.
 
 ## Suppress intentional findings
 

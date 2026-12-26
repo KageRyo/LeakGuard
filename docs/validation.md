@@ -120,7 +120,7 @@ The approved delivery sequence is:
 5. Publish the verified draft. The `Published Action smoke` workflow invokes the real `KageRyo/LeakGuard@v0.1.0` with clean and finding fixtures; verify its result.
 6. Create `v1` only after public consumer smoke passes, at the same release commit.
 
-Publication results, native archive smoke and consumer Action evidence live in GitHub Actions and release notes. This file does not claim publication occurred before those gates. Marketplace listing remains a separate owner operation.
+Publication results, native archive smoke and consumer Action evidence live in GitHub Actions and release notes. Marketplace listing remains a separate owner operation.
 
 ## Merge-base correction
 
