@@ -78,10 +78,10 @@ Installed and freshly extracted binaries both returned the expected exit codes: 
 | Curated rules, context, entropy, path evidence, thresholds | tests/detection.rs: all provider families, valid/invalid JWT, low-entropy passwords, contextual JSON/YAML/headers and prefixed environment keys |
 | Placeholders and benign random IDs | Detector tests suppress templates, empty values, examples, bare authorization prefixes and YAML scalar markers; entropy without credential evidence does not trigger |
 | Deduplication and explanations | Same token emits one finding; nested database URL/provider matches preserve both pattern reasons without duplicating the result |
-| Filesystem artifact selection and bounded input | CLI tests include ignored logs, overlapping paths, binary/invalid UTF-8/oversized inputs, symlinks and linked ancestors; `.git` internals excluded |
+| Filesystem artifact selection and bounded input | CLI tests include ignored logs, overlapping paths, UTF-16 text, binary/undecodable/oversized inputs, symlinks and linked ancestors; `.git` internals excluded |
 | Tracked, index, diff and history semantics | Real temporary Git repositories prove worktree/index separation, unborn index, staged deletions, deleted historical secrets, blob deduplication, merge-base PR additions, added-line positions, renames and fetched-history boundaries |
 | Unusual filenames and invalid Git inputs | Tests include newlines, shell syntax, literal backslashes, brackets/colons, root trailing newline, missing revisions and unmerged index |
-| Diff respects actual text and destination lines | Regressions cover `.gitattributes -diff`, configured inter-hunk context, pure rename, rename followed by source-directory creation, and an oversized BASE line with a small destination |
+| Diff respects actual text and destination lines | Regressions cover `.gitattributes -diff`, configured inter-hunk context, pure rename, rename followed by source-directory creation, UTF-16 characters that contain a newline byte, and an oversized BASE line with a small destination |
 | Redacted, safe reports | Canary tests across all formats, annotation injection case, Unicode positions, JSON parsing/counts, SARIF rule references and official schema validation |
 | Absolute SARIF paths | Report regression covers Windows drive paths, UNC authorities and percent escaping; installed Linux binary produces `file:///` URIs |
 | PASS/WARNING/FAIL and exits 0/1/2 | CLI threshold tests, invalid argument/input/output tests, installed/extracted smoke tests and Action exit propagation |
