@@ -6,7 +6,7 @@ Lightweight secret & credential leakage guard for CI pipelines.
 
 LeakGuard scans source code, configs, logs, fixtures, snapshots, notebooks and artifacts for accidentally exposed credentials. It runs offline with no server, database, LLM, provider API calls, or sibling-project dependencies.
 
-**Version:** v0.2.0. The [GitHub release](https://github.com/KageRyo/LeakGuard/releases) provides Linux x86_64, Windows x86_64 and macOS ARM64 archives with `SHA256SUMS`; the composite Action downloads and verifies the matching Linux archive.
+**Version:** v0.3.0. The [GitHub release](https://github.com/KageRyo/LeakGuard/releases) provides Linux x86_64, Windows x86_64 and macOS ARM64 archives with `SHA256SUMS`; the composite Action downloads and verifies the matching Linux archive.
 
 ## Why LeakGuard?
 
@@ -109,7 +109,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
-      - uses: KageRyo/LeakGuard@v0.2.0
+      - uses: KageRyo/LeakGuard@v0.3.0
         with:
           mode: diff
           base: ${{ github.event.pull_request.base.sha }}
@@ -119,7 +119,7 @@ jobs:
 For ignored/generated artifacts use newline-separated `paths` (no glob or shell expansion):
 
 ```yaml
-  - uses: KageRyo/LeakGuard@v0.2.0
+  - uses: KageRyo/LeakGuard@v0.3.0
     with:
       paths: |
         ./logs
@@ -132,7 +132,7 @@ For ignored/generated artifacts use newline-separated `paths` (no glob or shell 
       sarif_file: leakguard.sarif
 ```
 
-The optional upload requires `security-events: write` in the consuming workflow. Use `@v1` to follow the v1 Action series, or pin `@v0.2.0` for the exact release shown above. Only use `if: always()` when the report was actually produced; input/download errors may leave no report. `mode: diff` requires `base`; combine explicit paths only with the default tracked mode. `max-file-bytes` defaults to 10485760.
+The optional upload requires `security-events: write` in the consuming workflow. Use `@v1` to follow the v1 Action series, or pin `@v0.3.0` for the exact release shown above. Only use `if: always()` when the report was actually produced; input/download errors may leave no report. `mode: diff` requires `base`; combine explicit paths only with the default tracked mode. `max-file-bytes` defaults to 10485760.
 
 The Action applies a repository `.leakguard.toml` automatically; set the `config` input to use another file.
 
