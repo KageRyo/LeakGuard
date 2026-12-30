@@ -4,9 +4,11 @@ use crate::{
     suppress::{Config, inline_marker},
 };
 use std::{
+    borrow::Cow,
     collections::BTreeSet,
     fs,
     io::Read,
+    ops::RangeInclusive,
     path::{Component, Path, PathBuf},
 };
 
@@ -25,6 +27,53 @@ pub fn skip(report: &mut Report, path: &str, reason: &str) {
         reason: reason.into(),
     });
 }
+type Utf16Unit = fn([u8; 2]) -> u16;
+fn utf16_unit(bytes: &[u8]) -> Option<Utf16Unit> {
+    match bytes {
+        [0xFF, 0xFE, ..] => Some(u16::from_le_bytes),
+        [0xFE, 0xFF, ..] => Some(u16::from_be_bytes),
+        _ => None,
+    }
+}
+/// Reads UTF-8, or UTF-16 with a byte order mark (what `>` writes in Windows PowerShell 5).
+fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, &'static str> {
+    let Some(unit) = utf16_unit(bytes) else {
+        if bytes.contains(&0) {
+            return Err("binary");
+        }
+        return std::str::from_utf8(bytes)
+            .map(Cow::Borrowed)
+            .map_err(|_| "invalid UTF-8");
+    };
+    let pairs = bytes[2..].chunks_exact(2);
+    if !pairs.remainder().is_empty() {
+        return Err("invalid UTF-16");
+    }
+    let units: Vec<u16> = pairs.map(|p| unit([p[0], p[1]])).collect();
+    let text = String::from_utf16(&units).map_err(|_| "invalid UTF-16")?;
+    if text.contains('\0') {
+        return Err("binary");
+    }
+    Ok(Cow::Owned(text))
+}
+/// Git splits UTF-16 at every 0x0A byte, which also occurs inside characters such as U+4E0A.
+/// Returns the Git line numbers that each text line covers.
+fn utf16_git_lines(bytes: &[u8], unit: Utf16Unit) -> Vec<RangeInclusive<usize>> {
+    let mut spans = Vec::new();
+    let (mut start, mut current) = (1, 1);
+    for pair in bytes[2..].chunks_exact(2) {
+        let newline = unit([pair[0], pair[1]]) == u16::from(b'\n');
+        if newline {
+            spans.push(start..=current);
+        }
+        current += pair.iter().filter(|&&b| b == b'\n').count();
+        if newline {
+            start = current;
+        }
+    }
+    spans.push(start..=current);
+    spans
+}
 pub fn add_bytes(
     report: &mut Report,
     path: &str,
@@ -37,14 +86,14 @@ pub fn add_bytes(
         skip(report, path, "oversized");
         return;
     }
-    if bytes.contains(&0) {
-        skip(report, path, "binary");
-        return;
-    }
-    let Ok(text) = std::str::from_utf8(bytes) else {
-        skip(report, path, "invalid UTF-8");
-        return;
+    let text = match decode(bytes) {
+        Ok(text) => text,
+        Err(reason) => {
+            skip(report, path, reason);
+            return;
+        }
     };
+    let text = text.as_ref();
     report.scanned_files += 1;
     report.scanned_artifacts += usize::from(is_artifact(path));
     let found = detect(path, text);
@@ -58,8 +107,13 @@ pub fn add_bytes(
     } else {
         text.lines().collect()
     };
+    let git_lines = utf16_unit(bytes).map(|unit| utf16_git_lines(bytes, unit));
     for mut f in found {
-        if lines.is_some_and(|set| !set.contains(&f.line)) {
+        let added = |set: &BTreeSet<usize>| match &git_lines {
+            Some(spans) => set.range(spans[f.line - 1].clone()).next().is_some(),
+            None => set.contains(&f.line),
+        };
+        if lines.is_some_and(|set| !added(set)) {
             continue;
         }
         f.commit = commit.map(str::to_owned);

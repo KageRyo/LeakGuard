@@ -66,7 +66,7 @@ fn skips_size_binary_and_invalid_utf8_and_reports_clean_pass() {
     let d = tempdir().unwrap();
     fs::write(d.path().join("big.txt"), "x".repeat(101)).unwrap();
     fs::write(d.path().join("bin.txt"), [0, 1, 2]).unwrap();
-    fs::write(d.path().join("bad.txt"), [255, 254]).unwrap();
+    fs::write(d.path().join("bad.txt"), [0xC3, 0x28]).unwrap();
     fs::write(d.path().join("small.txt"), "safe").unwrap();
     let o = run(
         d.path(),
@@ -75,6 +75,42 @@ fn skips_size_binary_and_invalid_utf8_and_reports_clean_pass() {
     assert_eq!(o.status.code(), Some(0));
     let r: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(r["scanned_files"], 1);
+    assert_eq!(r["skipped"].as_array().unwrap().len(), 3);
+}
+fn utf16(text: &str, unit: fn(u16) -> [u8; 2]) -> Vec<u8> {
+    std::iter::once(0xFEFF)
+        .chain(text.encode_utf16())
+        .flat_map(unit)
+        .collect()
+}
+#[test]
+fn scans_utf16_text_in_both_byte_orders() {
+    let d = tempdir().unwrap();
+    let text = format!("# 設定\r\nTOKEN={}\r\n", token());
+    fs::write(d.path().join("le.env"), utf16(&text, u16::to_le_bytes)).unwrap();
+    fs::write(d.path().join("be.env"), utf16(&text, u16::to_be_bytes)).unwrap();
+    let o = run(d.path(), &["scan", ".", "--format", "json"]);
+    assert_eq!(o.status.code(), Some(1));
+    let r: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(r["scanned_files"], 2);
+    let findings = r["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    assert!(findings.iter().all(|f| f["line"] == 2));
+    assert!(!String::from_utf8_lossy(&o.stdout).contains(&token()));
+}
+#[test]
+fn damaged_utf16_and_utf32_are_skipped_not_reported_clean() {
+    let d = tempdir().unwrap();
+    fs::write(d.path().join("odd.txt"), [0xFF, 0xFE, b'a']).unwrap();
+    fs::write(d.path().join("surrogate.txt"), [0xFF, 0xFE, 0x00, 0xD8]).unwrap();
+    fs::write(
+        d.path().join("utf32.txt"),
+        [0xFF, 0xFE, 0, 0, b'a', 0, 0, 0],
+    )
+    .unwrap();
+    let o = run(d.path(), &["scan", ".", "--format", "json"]);
+    let r: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(r["scanned_files"], 0);
     assert_eq!(r["skipped"].as_array().unwrap().len(), 3);
 }
 #[test]

@@ -242,6 +242,34 @@ fn text_marked_binary_by_git_attributes_is_still_scanned_in_diff() {
 }
 
 #[test]
+fn diff_of_utf16_text_reports_only_added_lines() {
+    // U+4E0A contains a 0x0A byte, so Git counts more lines than the text has.
+    let utf16 = |text: &str| -> Vec<u8> {
+        std::iter::once(0xFEFF)
+            .chain(text.encode_utf16())
+            .flat_map(u16::to_le_bytes)
+            .collect()
+    };
+    let d = repo();
+    let old = format!("# 上上上\nOLD={}\n# 上\n", token());
+    fs::write(d.path().join(".env"), utf16(&old)).unwrap();
+    commit(d.path());
+    let base = git(d.path(), &["rev-parse", "HEAD"]);
+    fs::write(d.path().join(".env"), utf16(&format!("{old}safe=1\n"))).unwrap();
+    commit(d.path());
+    assert_eq!(run(d.path(), &["--diff", &base]).status.code(), Some(0));
+
+    let new = format!("{old}safe=1\n# 上\nNEW={}\n", token());
+    fs::write(d.path().join(".env"), utf16(&new)).unwrap();
+    commit(d.path());
+    let o = run(d.path(), &["--diff", &base]);
+    assert_eq!(o.status.code(), Some(1));
+    let r = json(&o);
+    assert_eq!(r["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(r["findings"][0]["line"], 6);
+}
+
+#[test]
 fn renamed_file_line_selection_does_not_include_new_source_directory() {
     let d = repo();
     let old = format!("{}\n{}", token(), "safe\n".repeat(30));
