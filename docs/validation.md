@@ -1,3 +1,13 @@
+# LeakGuard v0.3.0 pre-release validation
+
+Date: 2026-12-30 (Asia/Taipei). Based on `4ef0de3` (main with UTF-16 support). The release commit changes only version numbers and this record.
+
+v0.3.0 scans UTF-16 text files, such as a `.env` written by PowerShell. Before, they were skipped as binary, so a repository with a credential in such a file passed. It can fail after the update.
+
+All gates listed under v0.2.0 below exited 0 on Linux x86_64 with Rust stable 1.97.1, and the minimum-version check with Rust 1.85.0. The Rust suites have 62 passing tests: 12 CLI, 10 detection, 22 Git modes, 1 report location and 17 suppression. The Action suite has 9 passing tests.
+
+Release delivery uses the same sequence with tag `v0.3.0`. `v1` moves to the release commit only after the public consumer smoke passes.
+
 # LeakGuard v0.2.0 pre-release validation
 
 Date: 2026-10-09 (Asia/Taipei). Branch: `feat/v0.2-suppression`, based on `ad5a0a6` (main after the v0.1.0 release). Tested implementation commit: `5f001cc9050c1aca61efc50aee8a7a97444aaff0`. This record is committed on top of it and changes no executable code.
